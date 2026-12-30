@@ -12,8 +12,7 @@ Build, flash and debug output from the command line go through **TinyFlash** (`t
 
 ```
 dotnet build tools/TinyFlash/TinyFlash.csproj -c Release      # once
-set TF=tools\TinyFlashin\Release
-et48\TinyFlash.exe
+set TF=tools\TinyFlash\bin\Release\net48\TinyFlash.exe
 %TF% build                     # restore packages.config, MSBuild, generate .pe into bin/Debug/pe
 %TF% run                       # build + deploy + reboot + stream Debug.WriteLine (Ctrl+C stops)
 %TF% deploy --no-build         # flash the existing .pe files
@@ -24,14 +23,11 @@ et48\TinyFlash.exe
 - `--wait[:s]` keeps retrying the connection: if the running app blocks the debug interface, start the command, then press RESET on the board.
 - Don't kill TinyFlash while it is connected (use Ctrl+C or `--for`). A hard kill once left the board unresponsive until RESET.
 - The app logs `[boot] ...` milestones and a `[status]` line every 5 s (LCD/matrix fps, state, signal, SpO2, BPM). Use `monitor` to check it on hardware.
-
-
 - Solution: `src/BMC.Oximeter.sln` (single project, old-style non-SDK `.csproj`, `packages.config` NuGet, targets net48; `GHIElectronics.TinyCLR.Core.props` sets C# 12 and `NoStdLib`).
-- Built and deployed from Visual Studio with the GHI TinyCLR OS project system/extension installed; deploying and debugging happen over USB to the SC20100 board. `dotnet build` does not work with this project type.
-- Restore packages before building (`nuget restore src/BMC.Oximeter.sln`); the build fails explicitly if any imported package `.props` under `src/packages/` is missing.
+- Plain `dotnet build` of the firmware fails with MSB3644 (no .NET Framework 4.8 Developer Pack). TinyFlash works around this by passing `TargetFrameworkRootPath` from the `Microsoft.NETFramework.ReferenceAssemblies.net48` package. It also does the `packages.config` restore that `dotnet` lacks. The build fails explicitly if any imported package `.props` under `src/packages/` is missing.
+- Visual Studio with the GHI TinyCLR extension also works (F5 deploys and debugs over USB; `Debug.WriteLine` shows in the Output window).
 - All `GHIElectronics.TinyCLR.*` packages are pinned to 3.0.4.1000, the library version for firmware 3.0.4.3000 (per GHI's release notes, only `Devices.UsbHost` moved to 3.0.4.3000). Libraries and firmware must stay on the same v3 release. When bumping, update `packages.config` plus every `<Import>`, `<HintPath>` and `<Error>` path in the `.csproj` (each package ships a `build/net48/*.props`).
 - GHI's v3 migration guide recommends a fresh v3 "TinyCLR Application" project with the `.cs` files copied in. This project was instead upgraded in place, keeping the v2 `ProjectTypeGuids`; if the v3 VS extension refuses to load it, use the official route.
-- `Debug.WriteLine` output shows in the VS Output window while debugging on the device.
 
 ## Architecture
 
